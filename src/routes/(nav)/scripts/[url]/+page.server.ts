@@ -10,7 +10,7 @@ import { errorRef, supabaseAdmin } from "#lib/server/supabase.server"
 import { hasAcceptedTerms } from "#lib/server/terms.server"
 import { authorShare, extraSessionFee } from "#lib/server/payments.server"
 import { getRelease } from "#lib/server/release.server"
-import { revisionFolder } from "#lib/revisions"
+import { checkRevision, RevisionCheckFailed, revisionFolder } from "#lib/revisions"
 import type { Database } from "#lib/types/supabase"
 import { UUID } from "#lib/utils"
 
@@ -327,6 +327,30 @@ export const actions = {
 		await refreshScript(data[0].id)
 
 		return { message: published ? "Script is public." : "Script is hidden." }
+	},
+
+	checkLatest: async ({ request, params, locals: { user, supabaseServer } }) => {
+		const token = user && (await supabaseServer.auth.getSession()).data.session?.access_token
+		if (!token) return fail(401, { checkError: "You need to login." })
+		const revision = Number((await request.formData()).get("revision"))
+		if (!Number.isInteger(revision) || revision < 1) return fail(400, { checkError: "Unknown revision." })
+		const id = await scriptIdAt(supabaseServer, params.url)
+		if (!id) return fail(404, { checkError: "Script not found." })
+
+		try {
+			const injector = await checkRevision(id, revision, token)
+			await refreshScript(id)
+			return {
+				checkMessage: `Revision ${revision} passes the checks of release ${injector} and now runs on it.`
+			}
+		} catch (e) {
+			if (e instanceof RevisionCheckFailed) {
+				return { checkError: `${e.message} It stays on its current release.` }
+			}
+			return fail(502, {
+				checkError: errorRef(e instanceof Error ? e.message : "Could not check the revision.", e)
+			})
+		}
 	},
 
 	// The token is returned once, here; only its hash is stored.

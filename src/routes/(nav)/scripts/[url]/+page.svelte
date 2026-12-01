@@ -25,6 +25,7 @@
 	const { data, form: result } = $props()
 	const script = $derived(data.script)
 	const clip = clipboard()
+	let checking = $state(false)
 	const statusColor = {
 		live: "var(--tn-green)",
 		published: "var(--tn-comment)",
@@ -278,6 +279,36 @@
 												<span class="text-success-400">passes</span>
 											{/if}
 										</div>
+										{#if current && version.injector !== revisions.latest}
+											<form
+												method="POST"
+												action="?/checkLatest"
+												class="flex w-full flex-wrap items-center gap-2"
+												use:enhance={() => {
+													checking = true
+													return async ({ update }) => {
+														await update({ reset: false })
+														checking = false
+													}
+												}}
+											>
+												<input type="hidden" name="revision" value={version.revision} />
+												<button type="submit" class="btn" disabled={checking}
+													>{checking ? "checking..." : "check and update"}</button
+												>
+												<small class="nv-dim"
+													>Runs the upload checks against release {revisions.latest} and moves the pin there if
+													they pass{version.auto_forward === false
+														? ", even though it stays pinned otherwise"
+														: ""}.</small
+												>
+												{#if result?.checkMessage}
+													<small class="w-full text-success-400">{result.checkMessage}</small>
+												{:else if result?.checkError}
+													<small class="w-full text-error-400">{result.checkError}</small>
+												{/if}
+											</form>
+										{/if}
 									{/if}
 								{/if}
 							</li>

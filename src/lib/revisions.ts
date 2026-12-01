@@ -23,11 +23,11 @@ export class RevisionCheckFailed extends Error {
 		readonly injector: string,
 		readonly problems: RevisionProblem[]
 	) {
-		super(`The revision doesn't type-check against the SDK of release ${injector}.`)
+		super(`The revision doesn't pass the checks of release ${injector}.`)
 	}
 }
 
-async function checkRevision(id: string, revision: number, bearer: string) {
+export async function checkRevision(id: string, revision: number, bearer: string): Promise<string> {
 	const response = await fetch(new URL(`/scripts/${id}/revisions/${revision}/check`, API_URL), {
 		method: "POST",
 		headers: { authorization: `Bearer ${bearer}` }
@@ -35,6 +35,7 @@ async function checkRevision(id: string, revision: number, bearer: string) {
 	const body = await response.json().catch(() => null)
 	if (!response.ok) throw new Error(body?.error ?? `The script check answered ${response.status}.`)
 	if (!body.passed) throw new RevisionCheckFailed(body.injector, body.problems)
+	return body.injector
 }
 
 /** A file path inside a revision: letters, digits, _ . - and / between segments, no "." or ".." segment, at most 200 characters (as in scripts.valid_files). */
