@@ -85,6 +85,7 @@
 				<a href="/referrals" aria-label="Open referrals page" onclick={() => (showProfile = false)}>
 					referrals
 				</a>
+				<a href="/reports" aria-label="Open reports page" onclick={() => (showProfile = false)}> reports </a>
 				<button
 					name="Logout"
 					aria-label="Logout"

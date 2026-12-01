@@ -3,7 +3,18 @@
 	import Head from "#lib/components/Head.svelte"
 	import UUID from "#lib/components/UUID.svelte"
 	import { enhance } from "$app/forms"
-	import { attachmentText, REPORT_STATUSES, STATUS_COLORS, STATUS_LABELS } from "#lib/feedback"
+	import {
+		attachmentText,
+		KIND_COLORS,
+		KIND_LABELS,
+		REPORT_KINDS,
+		REPORT_STATUSES,
+		REPORT_TARGETS,
+		reportSubject,
+		STATUS_COLORS,
+		STATUS_LABELS,
+		TARGET_LABELS
+	} from "#lib/feedback"
 
 	const { data, form } = $props()
 	const report = $derived(data.report)
@@ -11,21 +22,31 @@
 		form?.message &&
 			!form.message.endsWith("saved.") &&
 			!form.message.endsWith("assigned.") &&
-			!form.message.endsWith("removed.")
+			!form.message.endsWith("removed.") &&
+			!form.message.endsWith("moved.")
 	)
+	const subject = $derived(reportSubject(report))
 </script>
 
-<Head title="Bug report: {report.scriptTitle}" description="A bug report sent from the loader." noindex />
+<Head title="{KIND_LABELS[report.kind]}: {subject}" description="A bug report or feature request." noindex />
 
 <section class="mx-auto my-8 flex w-full max-w-5xl flex-col gap-6">
 	<header class="flex flex-col gap-1">
 		<a href="/reports" class="nv-dim self-start">← reports</a>
 		<h1 class="text-2xl font-bold">
-			{#if report.scriptUrl}<a href="/scripts/{report.scriptUrl}">{report.scriptTitle}</a
-				>{:else}{report.scriptTitle}{/if}
-			<span class="nv-dim text-base font-normal">revision #{report.revision}</span>
+			<span style="color: {KIND_COLORS[report.kind]}">{KIND_LABELS[report.kind]}:</span>
+			{#if report.target === "script" && report.script_url}<a href="/scripts/{report.script_url}">{subject}</a
+				>{:else}{subject}{/if}
+			{#if report.revision}<span class="nv-dim text-base font-normal">revision #{report.revision}</span>{/if}
 		</h1>
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+			{#if report.target !== "script" && report.script_title}
+				<span class="nv-dim"
+					>sent from a run of {#if report.script_url}<a href="/scripts/{report.script_url}"
+							>{report.script_title}</a
+						>{:else}{report.script_title}{/if}</span
+				>
+			{/if}
 			<span style="color: {STATUS_COLORS[report.status]}">{STATUS_LABELS[report.status]}</span>
 			<span>by <b>{report.username}</b></span>
 			<span class="nv-dim">{fmt.dateTime(report.created_at)}</span>
@@ -41,7 +62,7 @@
 		<p class="whitespace-pre-wrap">{report.description || "No description."}</p>
 	</div>
 
-	{#if data.canManage || data.canDelete}
+	{#if data.canManage || data.canMove || data.canDelete}
 		<div class="nv-float @container flex flex-wrap items-end gap-4">
 			<span class="nv-title">manage</span>
 			{#if data.canManage}
@@ -81,6 +102,34 @@
 						</select>
 					</label>
 					<button type="submit" class="btn">assign</button>
+				</form>
+			{/if}
+			{#if data.canMove}
+				<form
+					method="POST"
+					action="?/move"
+					class="flex w-full flex-col gap-2 @2xl:w-auto @2xl:flex-row @2xl:items-end"
+					use:enhance
+				>
+					<label class="label">
+						<span class="label-text">kind</span>
+						<select class="input" name="kind">
+							{#each REPORT_KINDS as kind (kind)}
+								<option value={kind} selected={kind === report.kind}>{KIND_LABELS[kind]}</option>
+							{/each}
+						</select>
+					</label>
+					<label class="label">
+						<span class="label-text">about</span>
+						<select class="input" name="target">
+							{#each REPORT_TARGETS as target (target)}
+								{#if target !== "script" || report.script_id}
+									<option value={target} selected={target === report.target}>{TARGET_LABELS[target]}</option>
+								{/if}
+							{/each}
+						</select>
+					</label>
+					<button type="submit" class="btn">move</button>
 				</form>
 			{/if}
 			{#if data.canDelete}
@@ -127,7 +176,7 @@
 	</div>
 
 	<div class="nv-float flex flex-col gap-2">
-		<span class="nv-title">script log</span>
+		<span class="nv-title">log</span>
 		{#if report.log}
 			<pre class="max-h-[40rem] overflow-auto rounded-md bg-(--tn-bg-dark) px-3 py-2 text-sm"><code
 					>{report.log}</code

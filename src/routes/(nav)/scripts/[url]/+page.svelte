@@ -154,6 +154,7 @@
 					<dd>{fmt.date(script.updatedAt)}</dd>
 				</div>
 			</dl>
+			<a class="mt-4 block text-sm" href="/reports/new?script={script.id}">request a feature</a>
 		</aside>
 
 		<div class="nv-float min-h-96 min-w-0 grow">
@@ -409,8 +410,8 @@
 		<div class="nv-float flex flex-col gap-3">
 			<span class="nv-title">feedback</span>
 			<p class="nv-dim">
-				Users score scripts from 1 to 10 and report bugs from the loader. Scores are internal and anonymous:
-				you see the distribution, moderators the rest.
+				Users score scripts from 1 to 10 and report bugs from the loader, and request features here. Scores
+				are internal and anonymous: you see the distribution, moderators the rest.
 			</p>
 			{#await data.owner.feedback}
 				<p class="nv-dim">Loading feedback...</p>
@@ -440,10 +441,13 @@
 					<p class="nv-dim">No scores yet.</p>
 				{/if}
 				<p>
-					<a href="/reports?script={script.id}">
-						{fmt.number(feedback.open)} open bug report{feedback.open === 1 ? "" : "s"}
-					</a>
-					{#if feedback.total > feedback.open}
+					<a href="/reports?script={script.id}&target=script&kind=bug">
+						{fmt.number(feedback.bugs)} open bug report{feedback.bugs === 1 ? "" : "s"}</a
+					>,
+					<a href="/reports?script={script.id}&target=script&kind=feature">
+						{fmt.number(feedback.features)} open feature request{feedback.features === 1 ? "" : "s"}</a
+					>
+					{#if feedback.total > feedback.bugs + feedback.features}
 						<span class="nv-dim">({fmt.number(feedback.total)} in all)</span>
 					{/if}
 				</p>
