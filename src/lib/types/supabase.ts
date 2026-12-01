@@ -1595,6 +1595,7 @@ export type Database = {
 				Args: {
 					p_injector: string
 					p_problems: Json
+					p_requested?: boolean
 					p_revision: number
 					p_script: string
 				}
