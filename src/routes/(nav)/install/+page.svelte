@@ -66,8 +66,11 @@
 <section class="mx-auto my-8 flex w-full max-w-3xl flex-col gap-6">
 	<header>
 		<h1 class="text-2xl font-bold">Install</h1>
+		<p class="nv-dim">The loader signs you in, lists your scripts and runs them on your game client.</p>
 		<p class="nv-dim">
-			The loader signs you in, lists your scripts and runs them on your game client.
+			Only the native c++ client is supported. None of the java based clients will work with VOLCREN.
+		</p>
+		<p class="nv-dim">
 			{#if release}Latest version: <code>{release.version}</code>.{/if}
 		</p>
 	</header>
