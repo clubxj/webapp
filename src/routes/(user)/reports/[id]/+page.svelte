@@ -42,10 +42,15 @@
 	</div>
 
 	{#if data.canManage || data.canDelete}
-		<div class="nv-float flex flex-wrap items-end gap-4">
+		<div class="nv-float @container flex flex-wrap items-end gap-4">
 			<span class="nv-title">manage</span>
 			{#if data.canManage}
-				<form method="POST" action="?/status" class="flex items-end gap-2" use:enhance>
+				<form
+					method="POST"
+					action="?/status"
+					class="flex w-full flex-col gap-2 @2xl:w-auto @2xl:flex-row @2xl:items-end"
+					use:enhance
+				>
 					<label class="label">
 						<span class="label-text">status</span>
 						<select class="input" name="status">
@@ -58,7 +63,12 @@
 				</form>
 			{/if}
 			{#if data.canAssign}
-				<form method="POST" action="?/assign" class="flex items-end gap-2" use:enhance>
+				<form
+					method="POST"
+					action="?/assign"
+					class="flex w-full flex-col gap-2 @2xl:w-auto @2xl:flex-row @2xl:items-end"
+					use:enhance
+				>
 					<label class="label">
 						<span class="label-text">assigned tester</span>
 						<select class="input" name="user">
@@ -77,7 +87,7 @@
 				<form
 					method="POST"
 					action="?/delete"
-					class="ml-auto"
+					class="mx-auto @2xl:mr-0"
 					use:enhance={({ cancel }) => {
 						if (!confirm("Delete this report and its attachments?")) cancel()
 					}}

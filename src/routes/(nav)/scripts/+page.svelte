@@ -60,7 +60,7 @@
 <Head title="Scripts" description="Browse and manage available scripts." />
 
 <section class="mx-auto my-8 flex w-full max-w-3xl flex-col gap-6">
-	<header class="flex items-end justify-between gap-4">
+	<header class="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
 		<div>
 			<h1 class="text-2xl font-bold">Scripts</h1>
 			<p class="nv-dim">Browse and manage available scripts.</p>
@@ -70,69 +70,84 @@
 		{/if}
 	</header>
 
-	<form method="GET" class="nv-float flex flex-wrap items-end gap-3" role="search">
+	<form
+		method="GET"
+		class="nv-float flex flex-col gap-3"
+		role="search"
+		data-sveltekit-keepfocus
+		data-sveltekit-noscroll
+		onchange={(e) => {
+			if (e.target !== search) e.currentTarget.requestSubmit()
+		}}
+	>
 		<span class="nv-title">filter</span>
-		<label class="label grow">
-			<span class="label-text">search</span>
-			<input
-				class="input"
-				name="q"
-				bind:this={search}
-				type="search"
-				value={filters.q ?? ""}
-				placeholder="title or description"
-			/>
-		</label>
-		<label class="label">
-			<span class="label-text">category</span>
-			<select class="input" name="category">
-				<option value="">any</option>
-				{#each CATEGORIES as category (category)}
-					<option value={category} selected={filters.category === category}>{category}</option>
-				{/each}
-			</select>
-		</label>
-		<label class="label">
-			<span class="label-text">type</span>
-			<select class="input" name="type">
-				<option value="">any</option>
-				{#each TYPES as type (type)}
-					<option value={type} selected={filters.type === type}>{type}</option>
-				{/each}
-			</select>
-		</label>
-		<label
-			class="flex h-[2.25em] cursor-pointer items-center gap-2"
-			title="Scripts the loader can run one after another in a queue"
-		>
-			<input type="checkbox" name="queueable" value="1" checked={filters.queueable} />
-			<span>queueable</span>
-		</label>
-		{#if profile}
-			<label class="flex h-[2.25em] cursor-pointer items-center gap-2">
-				<input type="checkbox" name="mine" value="1" checked={filters.mine} />
-				<span>mine</span>
+		<div class="flex flex-wrap items-end gap-3">
+			<label class="label min-w-0 grow basis-48">
+				<span class="label-text">search</span>
+				<input
+					class="input w-full"
+					name="q"
+					bind:this={search}
+					type="search"
+					value={filters.q ?? ""}
+					placeholder="title or description"
+				/>
 			</label>
-		{/if}
-		{#if data.canBrowseCommunity}
+			<button type="submit" class="btn"><Search class="size-4 shrink-0" /> search</button>
+		</div>
+		<div class="flex flex-wrap items-end gap-3">
+			<label class="label min-w-0 grow basis-40">
+				<span class="label-text">category</span>
+				<select class="input w-full" name="category">
+					<option value="">any</option>
+					{#each CATEGORIES as category (category)}
+						<option value={category} selected={filters.category === category}>{category}</option>
+					{/each}
+				</select>
+			</label>
+			<label class="label min-w-0 grow basis-40">
+				<span class="label-text">type</span>
+				<select class="input w-full" name="type">
+					<option value="">any</option>
+					{#each TYPES as type (type)}
+						<option value={type} selected={filters.type === type}>{type}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<label
 				class="flex h-[2.25em] cursor-pointer items-center gap-2"
-				title="Community scripts are left out of the list unless they are yours or shared with you"
+				title="Scripts the loader can run one after another in a queue"
 			>
-				<input type="checkbox" name="community" value="1" checked={filters.community} />
-				<span>community</span>
+				<input type="checkbox" name="queueable" value="1" checked={filters.queueable} />
+				<span>queueable</span>
 			</label>
-		{/if}
-		<button type="submit" class="btn"><Search class="size-4 shrink-0" /> search</button>
+			{#if profile}
+				<label class="flex h-[2.25em] cursor-pointer items-center gap-2">
+					<input type="checkbox" name="mine" value="1" checked={filters.mine} />
+					<span>mine</span>
+				</label>
+			{/if}
+			{#if data.canBrowseCommunity}
+				<label
+					class="flex h-[2.25em] cursor-pointer items-center gap-2"
+					title="Community scripts are left out of the list unless they are yours or shared with you"
+				>
+					<input type="checkbox" name="community" value="1" checked={filters.community} />
+					<span>community</span>
+				</label>
+			{/if}
+		</div>
 	</form>
 
 	{#if profile}
 		<form method="POST" action="?/redeem" class="nv-float flex flex-wrap items-end gap-3" use:enhance>
 			<span class="nv-title">redeem a share code</span>
-			<label class="label grow">
+			<label class="label min-w-0 grow">
 				<span class="label-text">code</span>
 				<input
-					class="input font-mono"
+					class="input w-full font-mono"
 					name="code"
 					required
 					minlength="64"
@@ -166,24 +181,24 @@
 							? 'border-(--tn-blue)'
 							: 'border-(--tn-bg-hl)'}"
 					>
-						<div class="flex flex-col gap-2 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-3">
-							<span class="flex items-center gap-2 font-bold text-(--tn-blue)">
+						<div class="flex flex-col gap-2 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-3">
+							<span class="mb-4 flex items-center gap-2 font-bold text-(--tn-blue)">
 								<FileCode class="size-4 shrink-0" />
 								{script.title}
 							</span>
-							<span
-								class="flex flex-col items-start gap-1 text-sm @2xl:shrink-0 @2xl:flex-row @2xl:items-center @2xl:gap-3"
-							>
-								<ScriptBadges
-									community={script.community}
-									granted={script.granted}
-									authorBanned={script.authorBanned}
-									queueable={script.queueable}
-								/>
-								{#if !script.community && (!script.published || !script.live)}
-									<span class="text-(--tn-orange)">{script.published ? "no revision" : "draft"}</span>
-								{/if}
-								<span style="color: {STAGE_COLORS[script.stage]}">{script.stage}</span>
+							<span class="flex flex-col items-start gap-1 text-sm @2xl:shrink-0 @2xl:items-end">
+								<span class="mb-4 flex flex-wrap items-center gap-2 @2xl:justify-end">
+									<ScriptBadges
+										community={script.community}
+										granted={script.granted}
+										authorBanned={script.authorBanned}
+										queueable={script.queueable}
+									/>
+									{#if !script.community && (!script.published || !script.live)}
+										<span class="text-(--tn-orange)">{script.published ? "no revision" : "draft"}</span>
+									{/if}
+									<span class="nv-pill" style="color: {STAGE_COLORS[script.stage]}">{script.stage}</span>
+								</span>
 								<span
 									class="flex items-center gap-1 {script.type === 'premium'
 										? 'text-(--tn-yellow)'
