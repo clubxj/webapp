@@ -8,7 +8,7 @@ export type RouteNode = {
 	children: RouteNode[]
 }
 
-type Viewer = { member: boolean; admin: boolean; scripts: string[] }
+type Viewer = { member: boolean; contributor: boolean; admin: boolean; scripts: string[] }
 
 // Every static page. Route groups like (nav) are not part of the URL.
 const PAGES = Object.keys(import.meta.glob("/src/routes/**/+page.svelte"))
@@ -24,6 +24,7 @@ const PAGES = Object.keys(import.meta.glob("/src/routes/**/+page.svelte"))
 	.filter(({ href }) => !href.includes("["))
 
 const MEMBER_ONLY = ["/scripts/new"]
+const CONTRIBUTOR_ONLY = ["/account/scripter"]
 const ADMIN_ONLY = ["/admin"]
 
 // Pages listed in a fixed order instead of by name; negative values come before every named page.
@@ -66,24 +67,23 @@ export function routeTree(viewer: Viewer): RouteNode {
 		...PAGES.filter(
 			({ href, member }) =>
 				(viewer.member || !(member || MEMBER_ONLY.includes(href))) &&
-				(viewer.admin || !ADMIN_ONLY.includes(href))
+				(viewer.contributor || !CONTRIBUTOR_ONLY.includes(href)) &&
+				(viewer.admin || !ADMIN_ONLY.some((root) => href === root || href.startsWith(`${root}/`)))
 		).map(({ href }) => href),
 		...viewer.scripts.map((url) => `/scripts/${url}`)
 	]
 	const nodes = new Map<string, RouteNode>()
-	for (const href of hrefs) {
+	const add = (href: string): RouteNode => {
+		const existing = nodes.get(href)
+		if (existing) return existing
 		const name = href === "/" ? "home" : href.slice(href.lastIndexOf("/") + 1)
-		nodes.set(href, { name, href, key: "", children: [] })
+		const node: RouteNode = { name, href, key: "", children: [] }
+		nodes.set(href, node)
+		if (href !== "/") add(href.slice(0, href.lastIndexOf("/")) || "/").children.push(node)
+		return node
 	}
-	const root = nodes.get("/")!
-	for (const node of nodes.values()) {
-		if (node === root) continue
-		// A page whose parent is not a page hangs from the nearest ancestor that is.
-		let parent = node.href
-		do parent = parent.slice(0, parent.lastIndexOf("/")) || "/"
-		while (!nodes.has(parent))
-		nodes.get(parent)!.children.push(node)
-	}
+	for (const href of hrefs) add(href)
+	const root = add("/")
 	finish(root)
 	return root
 }
