@@ -6,6 +6,7 @@ import { roleAtLeast } from "#lib/scripts"
 import { newDeployToken } from "#lib/server/deploy.server"
 import { getPublicScript, refreshScript } from "#lib/server/scripts.server"
 import { communityUsage } from "#lib/server/account.server"
+import { announceScript } from "#lib/server/discord.server"
 import { errorRef, supabaseAdmin } from "#lib/server/supabase.server"
 import { hasAcceptedTerms } from "#lib/server/terms.server"
 import { authorShare, extraSessionFee } from "#lib/server/payments.server"
@@ -39,7 +40,7 @@ type ScriptPage = Pick<
 	metadata: Pick<ScriptTables["metadata"]["Row"], "type" | "categories" | "stage" | "price"> | null
 	protected: Pick<
 		ScriptTables["protected"]["Row"],
-		"author" | "revision" | "created_at" | "updated_at" | "queueable" | "broken"
+		"author" | "revision" | "created_at" | "updated_at" | "queueable" | "broken" | "changelog"
 	> | null
 }
 
@@ -91,7 +92,7 @@ export const load = async ({ params, url, locals: { supabaseServer, user, getPro
 				.select(
 					`id, url, title, description, content, published, is_community, is_granted, author_banned,
 			metadata(type, categories, stage, price),
-			protected(author, revision, created_at, updated_at, queueable, broken)`
+			protected(author, revision, created_at, updated_at, queueable, broken, changelog)`
 				)
 				.eq("url", params.url)
 				.maybeSingle()
@@ -135,7 +136,7 @@ export const load = async ({ params, url, locals: { supabaseServer, user, getPro
 					scripts
 						.from("versions")
 						.select(
-							"revision, status, files, created_at, published_at, checked_injector, injector, auto_forward:manifest->auto_forward, problems",
+							"revision, status, files, created_at, published_at, checked_injector, injector, auto_forward:manifest->auto_forward, problems, changelog",
 							{
 								count: "exact"
 							}
@@ -269,6 +270,7 @@ export const load = async ({ params, url, locals: { supabaseServer, user, getPro
 			published: script.published,
 			...metadata,
 			revision: info.revision,
+			changelog: info.changelog,
 			queueable: info.queueable,
 			broken: info.broken,
 			createdAt: info.created_at,
@@ -286,7 +288,7 @@ export const load = async ({ params, url, locals: { supabaseServer, user, getPro
 }
 
 export const actions = {
-	update: async ({ request, params, locals: { user, supabaseServer } }) => {
+	update: async ({ request, params, url, locals: { user, supabaseServer } }) => {
 		const form = await superValidate(request, zod4(scriptSchema))
 		if (!user) return message(form, "You need to login to edit a script.", { status: 401 })
 		if (!form.valid) return fail(400, { form })
@@ -310,6 +312,7 @@ export const actions = {
 		if (meta.error) return message(form, errorRef("Could not save the script", meta.error), { status: 400 })
 
 		await refreshScript(id)
+		await announceScript(id, url.origin)
 
 		// The slug follows the title, so a rename moves the page.
 		const { data: renamed } = await scripts.from("scripts").select("url").eq("id", id).single()
@@ -318,7 +321,7 @@ export const actions = {
 		return message(form, "Saved.")
 	},
 
-	publish: async ({ request, params, locals: { user, supabaseServer } }) => {
+	publish: async ({ request, params, url, locals: { user, supabaseServer } }) => {
 		if (!user) return fail(401, { message: "You need to login." })
 		const published = (await request.formData()).get("published") === "true"
 
@@ -331,8 +334,27 @@ export const actions = {
 		if (err) return fail(500, { message: errorRef("Could not change the visibility", err) })
 		if (!data.length) return fail(403, { message: "You can't edit this script." })
 		await refreshScript(data[0].id)
+		if (published) await announceScript(data[0].id, url.origin)
 
 		return { message: published ? "Script is public." : "Script is hidden." }
+	},
+
+	publishRevision: async ({ request, params, url, locals: { user, supabaseServer } }) => {
+		if (!user) return fail(401, { publishError: "You need to login." })
+		const revision = Number((await request.formData()).get("revision"))
+		if (!Number.isInteger(revision) || revision < 1) return fail(400, { publishError: "Unknown revision." })
+		const id = await scriptIdAt(supabaseServer, params.url)
+		if (!id) return fail(404, { publishError: "Script not found." })
+
+		const { error: err } = await supabaseServer
+			.schema("scripts")
+			.rpc("publish_version", { script_id: id, revision })
+		if (err?.code === "42501") return fail(403, { publishError: "You can't publish this script." })
+		if (err) return fail(400, { publishError: err.message })
+
+		await refreshScript(id)
+		await announceScript(id, url.origin, true)
+		return { publishedRevision: revision }
 	},
 
 	checkLatest: async ({ request, params, locals: { user, supabaseServer } }) => {

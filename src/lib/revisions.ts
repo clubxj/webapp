@@ -55,6 +55,15 @@ export function filesProblem(files: { name: string; size: number }[], locale: st
 	return null
 }
 
+export const MAX_CHANGELOG_CHARS = 2000
+
+export const readChangelog = (value: unknown) => (typeof value === "string" ? value.trim() : "") || null
+
+export const changelogProblem = (changelog: string | null) =>
+	changelog && changelog.length > MAX_CHANGELOG_CHARS
+		? `The changelog is longer than ${MAX_CHANGELOG_CHARS} characters.`
+		: null
+
 export const MANIFEST_FILE = "manifest.json"
 
 export const revisionFolder = (scriptId: string, revision: number) =>
@@ -148,7 +157,8 @@ export const createRevision = (
 	id: string,
 	files: File[],
 	entry: string,
-	manifest: Json | null
+	manifest: Json | null,
+	changelog: string | null
 ) =>
 	supabase
 		.schema("scripts")
@@ -158,13 +168,15 @@ export const createRevision = (
 			files: files.map((f) => f.name),
 			sizes: files.map((f) => encryptedSize(f.size)),
 			entry,
-			manifest
+			manifest,
+			changelog
 		} as {
 			id: string
 			files: string[]
 			sizes: number[]
 			entry: string
 			manifest: Json | null
+			changelog: string | null
 			revision: number
 		})
 		.select("revision")
@@ -177,6 +189,7 @@ export async function storeRevision(
 	revision: number,
 	files: File[],
 	bearer: string,
+	publish: () => Promise<void>,
 	onUploaded?: (done: number) => void
 ) {
 	const scripts = supabase.schema("scripts")
@@ -195,8 +208,7 @@ export async function storeRevision(
 		})
 
 		await checkRevision(id, revision, bearer)
-		const published = await scripts.rpc("publish_version", { script_id: id, revision })
-		if (published.error) throw published.error
+		await publish()
 	} catch (e) {
 		await scripts.rpc("discard_version", { script_id: id, revision })
 		throw e

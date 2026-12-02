@@ -1,18 +1,21 @@
 import { error, json } from "@sveltejs/kit"
 import {
+	changelogProblem,
 	createRevision,
 	filesProblem,
+	readChangelog,
 	readManifest,
 	RevisionCheckFailed,
 	storeRevision
 } from "#lib/revisions"
 import { hashDeployToken } from "#lib/server/deploy.server"
+import { announceScript } from "#lib/server/discord.server"
 import { refreshScript } from "#lib/server/scripts.server"
 import { errorRef, supabaseAdmin } from "#lib/server/supabase.server"
 import { localeFrom, UUID } from "#lib/utils"
 
 /** CI uploads a revision with a deploy token: curl -H "Authorization: Bearer $TOKEN" -H "Origin: <site>" -F files=@main.luau -F files=@manifest.json -F entry=main.luau <site>/api/scripts/<id>/revisions (entry optional for one file; Origin passes the CSRF check). */
-export const POST = async ({ request, params }) => {
+export const POST = async ({ request, params, url }) => {
 	const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
 	if (!token) error(401, "Missing deploy token")
 	if (!UUID.test(params.id)) error(404, "Script not found")
@@ -40,8 +43,11 @@ export const POST = async ({ request, params }) => {
 	if (!names.includes(entry)) error(400, `The entry file ${entry} is not one of the uploaded files.`)
 	const problem = filesProblem(files, localeFrom(request))
 	if (problem) error(400, problem)
+	const changelog = readChangelog(form?.get("changelog"))
+	const changelogTooLong = changelogProblem(changelog)
+	if (changelogTooLong) error(400, changelogTooLong)
 
-	const created = await createRevision(admin, params.id, files, entry, manifest)
+	const created = await createRevision(admin, params.id, files, entry, manifest, changelog)
 	if (created.error?.code === "23505") {
 		error(409, "Another revision of this script is still pending. Discard it before uploading a new one.")
 	}
@@ -51,7 +57,12 @@ export const POST = async ({ request, params }) => {
 
 	const revision = created.data.revision
 	try {
-		await storeRevision(admin, params.id, revision, files, token)
+		await storeRevision(admin, params.id, revision, files, token, async () => {
+			const published = await admin
+				.schema("scripts")
+				.rpc("publish_version", { script_id: params.id, revision })
+			if (published.error) throw published.error
+		})
 	} catch (e) {
 		if (e instanceof RevisionCheckFailed) {
 			return json({ error: e.message, revision, injector: e.injector, problems: e.problems }, { status: 422 })
@@ -59,6 +70,7 @@ export const POST = async ({ request, params }) => {
 		error(500, errorRef(`Could not publish revision ${revision}`, e))
 	}
 	await refreshScript(params.id)
+	await announceScript(params.id, url.origin, true)
 
 	return json({ revision }, { status: 201 })
 }

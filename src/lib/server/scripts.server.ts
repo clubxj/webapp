@@ -12,7 +12,7 @@ export type CachedScript = Pick<
 	metadata: Pick<ScriptTables["metadata"]["Row"], "type" | "categories" | "stage" | "price">
 	protected: Pick<
 		ScriptTables["protected"]["Row"],
-		"author" | "revision" | "created_at" | "updated_at" | "queueable" | "broken"
+		"author" | "revision" | "created_at" | "updated_at" | "queueable" | "broken" | "changelog"
 	>
 	/** The author's username, so listing the scripts needs no get_authors call. */
 	author: string
@@ -30,7 +30,7 @@ let loadedAt = 0
 let loading: Promise<void> | null = null
 
 /** Mirrors scripts.can_view for a visitor with no role and no grant. Admin client, so RLS does not apply. */
-async function fetchPublic(id?: string): Promise<CachedScript[]> {
+export async function fetchPublic(id?: string): Promise<CachedScript[]> {
 	const admin = supabaseAdmin()
 	let query = admin
 		.schema("scripts")
@@ -38,7 +38,7 @@ async function fetchPublic(id?: string): Promise<CachedScript[]> {
 		.select(
 			`id, url, title, description, content, published,
 			metadata!inner(type, categories, stage, price),
-			protected!inner(author, revision, created_at, updated_at, queueable, broken)`
+			protected!inner(author, revision, created_at, updated_at, queueable, broken, changelog)`
 		)
 		.eq("published", true)
 		.in("metadata.stage", ["beta", "stable"])

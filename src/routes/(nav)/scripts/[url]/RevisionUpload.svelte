@@ -1,12 +1,16 @@
 <script lang="ts">
+	import { deserialize } from "$app/forms"
 	import { invalidateAll } from "$app/navigation"
 	import Upload from "@lucide/svelte/icons/upload"
 	import { fmt } from "#lib/format.svelte.js"
 	import { getSupabaseBrowser } from "#lib/supabase"
 	import {
+		changelogProblem,
 		createRevision,
 		filesProblem,
 		MANIFEST_FILE,
+		MAX_CHANGELOG_CHARS,
+		readChangelog,
 		readManifest,
 		RevisionCheckFailed,
 		storeRevision,
@@ -21,12 +25,18 @@
 	let manifest = $state<Json | null>(null)
 	let manifestProblem = $state<string | null>(null)
 	let chosen = $state("")
+	let changelogText = $state("")
 	let busy = $state(false)
 	let status = $state("")
 	let failed = $state(false)
 	let checkProblems = $state<RevisionProblem[]>([])
 
-	const problem = $derived(manifestProblem ?? (chosenFiles.length ? filesProblem(files, fmt.locale) : null))
+	const changelog = $derived(readChangelog(changelogText))
+	const problem = $derived(
+		manifestProblem ??
+			changelogProblem(changelog) ??
+			(chosenFiles.length ? filesProblem(files, fmt.locale) : null)
+	)
 	const queueable = $derived(
 		typeof manifest === "object" &&
 			manifest !== null &&
@@ -52,6 +62,19 @@
 		files.length === 1 ? files[0].name : files.some((f) => f.name === chosen) ? chosen : ""
 	)
 
+	async function publish(revision: number) {
+		const body = new FormData()
+		body.set("revision", String(revision))
+		const response = await fetch("?/publishRevision", {
+			method: "POST",
+			body,
+			headers: { "x-sveltekit-action": "true" }
+		})
+		const result = deserialize(await response.text())
+		if (result.type === "failure") throw new Error(String(result.data?.publishError ?? "publishing failed"))
+		if (result.type === "error") throw new Error(result.error?.message ?? "publishing failed")
+	}
+
 	async function upload() {
 		if (!files.length || problem || !entry || busy) return
 		busy = true
@@ -65,17 +88,26 @@
 			if (!token) throw new Error("you are signed out, sign in again")
 
 			status = "creating revision..."
-			const created = await createRevision(supabase, id, files, entry, manifest)
+			const created = await createRevision(supabase, id, files, entry, manifest, changelog)
 			if (created.error) throw created.error
 			const revision = created.data.revision
 
 			const count = files.length
 			status = `uploading files (0/${count})...`
-			await storeRevision(supabase, id, revision, files, token, (done) => {
-				status = done < count ? `uploading files (${done}/${count})...` : "type checking..."
-			})
+			await storeRevision(
+				supabase,
+				id,
+				revision,
+				files,
+				token,
+				() => publish(revision),
+				(done) => {
+					status = done < count ? `uploading files (${done}/${count})...` : "type checking..."
+				}
+			)
 
 			status = `Revision ${revision} is live.`
+			changelogText = ""
 			await choose([])
 		} catch (e) {
 			failed = true
@@ -113,6 +145,15 @@
 			</select>
 		</label>
 	{/if}
+	<label class="label">
+		<span class="label-text">changelog (optional, shown on the script page and in Discord)</span>
+		<textarea
+			class="input min-h-24"
+			maxlength={MAX_CHANGELOG_CHARS}
+			placeholder="What changed in this revision"
+			disabled={busy}
+			bind:value={changelogText}></textarea>
+	</label>
 	{#if manifest && !manifestProblem}
 		<small class="nv-dim"
 			>{MANIFEST_FILE} is stored with the revision{queueable ? ", which the loader can queue" : ""}.</small

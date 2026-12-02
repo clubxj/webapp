@@ -71,6 +71,17 @@ The author and moderators download any revision from its history row as a zip of
 
 `/account/webhooks` lets contributor+ accounts manage up to 5 webhooks for client releases and the checks of their live scripts. Everything is written through `webhooks.save_endpoint`, which owns the validation; the form checks only what it needs to show a useful message. Tokens and header values are write-only: the page shows that a token is set and the header names, an empty field keeps the stored value, and "remove the token" sends an empty one. The API sends the deliveries; the page lists each webhook's last 10 and queues tests with `webhooks.send_test`. The payload, headers and signature are documented in the API README.
 
+## Changelogs and Discord posts
+
+A revision may carry a changelog (the upload form's box or the deploy endpoint's `changelog` field, at most 2000 characters), shown on the script page while that revision is live and in its revision history row. The scripts and premium deploy workflows send the subjects of the commits that touched the script's folder.
+
+`#lib/server/discord.server` posts to two Discord forum posts, set as `DISCORD_NEW_SCRIPTS_WEBHOOK_URL` and `DISCORD_SCRIPT_UPDATES_WEBHOOK_URL` (each the forum webhook's URL with `?thread_id=<post id>`; unset posts nothing):
+
+- **New script**: the first time a script is public as the public script cache defines it (official, published, beta or stable, a live revision that isn't broken, an author in good standing). The visibility and edit actions and every revision publish check for it. `protected.announced_at` is claimed before posting, so a script is posted once even when it is hidden and shown again, and released when Discord refuses, so the next change retries.
+- **Script update**: a revision going live on a script already posted, with its changelog.
+
+Both revision publish paths run `publish_version` on the server for this: the browser upload calls the page's `publishRevision` action once the API check passes, and the deploy endpoint publishes itself. Calling `publish_version` any other way posts nothing. A failed post is logged and never fails the publish.
+
 ## Crypto checkout
 
 Credits are bought in EUR through Bitcart (`src/lib/server/bitcart.server.ts`); the payment page (`/credits/[id]`) lists the invoice's methods except lightning and shows each amount in the method's `symbol`, since a token's `currency` is its chain ("eth" for DAI). DAI comes first and is selected on load (`DEFAULT_SYMBOL`), because a stablecoin doesn't move in value between invoice and payment. Which coins are offered is the store's wallets in the Bitcart admin.

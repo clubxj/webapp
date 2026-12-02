@@ -42,6 +42,7 @@
   -H "Authorization: Bearer $VOLCREN_TOKEN" \\
   -H "Origin: ${page.url.origin}" \\
   -F files=@main.luau -F files=@lib.luau -F entry=main.luau \\
+  --form-string "changelog=What changed" \\
   ${page.url.origin}/api/scripts/${script.id}/revisions`
 	)
 </script>
@@ -163,6 +164,13 @@
 		</div>
 	</div>
 
+	{#if script.changelog}
+		<div class="nv-float">
+			<span class="nv-title">what's new in #{script.revision}</span>
+			<p class="whitespace-pre-wrap">{script.changelog}</p>
+		</div>
+	{/if}
+
 	{#if data.owner && data.form}
 		{#if script.community}
 			<div class="nv-float">
@@ -252,6 +260,9 @@
 									>
 								{/if}
 								<span class="nv-dim ml-auto">{fmt.dateTime(version.created_at)}</span>
+								{#if version.changelog}
+									<p class="nv-dim w-full whitespace-pre-wrap">{version.changelog}</p>
+								{/if}
 								{#if current || version.status === "pending"}
 									<div class="w-full">
 										{#if version.injector}
