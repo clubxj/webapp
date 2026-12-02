@@ -1,35 +1,21 @@
 <script lang="ts">
 	import Head from "#lib/components/Head.svelte"
 	import { enhance } from "$app/forms"
-	import { KIND_LABELS, REPORT_KINDS, TARGET_LABELS } from "#lib/feedback"
+	import { KIND_PATHS, TARGET_LABELS } from "#lib/feedback"
 
 	const { data, form } = $props()
 </script>
 
-<Head title="New report" description="Report a website bug or request a feature." noindex />
+<Head title="New feature request" description="Request a feature." noindex />
 
 <section class="mx-auto my-8 flex w-full max-w-3xl flex-col gap-6">
 	<header class="flex flex-col gap-1">
-		<a href="/reports" class="nv-dim self-start">← reports</a>
-		<h1 class="text-2xl font-bold">New report</h1>
-		<p class="nv-dim">
-			Report a website bug, or request a feature for a script, the SDK, the client or the website. Bugs in
-			scripts, the SDK and the client go through the loader's feedback page, which sends the run's log and
-			game state with them.
-		</p>
+		<a href={KIND_PATHS.feature} class="nv-dim self-start">← feature requests</a>
+		<h1 class="text-2xl font-bold">New feature request</h1>
+		<p class="nv-dim">Request a feature for a script, the SDK, the client or the website.</p>
 	</header>
 
 	<form class="nv-float flex flex-col gap-4" method="POST" use:enhance>
-		<fieldset class="flex flex-wrap gap-4">
-			<legend class="label-text mb-1">kind</legend>
-			{#each REPORT_KINDS as kind (kind)}
-				<label class="flex items-center gap-2">
-					<input type="radio" name="kind" value={kind} checked={kind === data.kind} />
-					{KIND_LABELS[kind]}
-				</label>
-			{/each}
-		</fieldset>
-
 		<label class="label">
 			<span class="label-text">about</span>
 			<select class="input" name="target">

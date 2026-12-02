@@ -1,5 +1,5 @@
 import { error, fail, redirect } from "@sveltejs/kit"
-import { isReportKind, isReportStatus, isReportTarget } from "#lib/feedback"
+import { isReportKind, isReportStatus, isReportTarget, KIND_PATHS } from "#lib/feedback"
 import { roleAtLeast } from "#lib/scripts"
 import { errorRef } from "#lib/server/supabase.server"
 import type { Database } from "#lib/types/supabase"
@@ -97,9 +97,9 @@ export const actions = {
 			.from("reports")
 			.delete()
 			.eq("id", params.id)
-			.select("id")
+			.select("kind")
 		if (err) return fail(500, { message: errorRef("Could not delete the report", err) })
 		if (!data.length) return fail(403, { message: "You can't delete this report." })
-		redirect(303, "/reports")
+		redirect(303, KIND_PATHS[data[0].kind])
 	}
 }

@@ -186,7 +186,9 @@ export const load = async ({ params, url, locals: { supabaseServer, user, getPro
 			feedback: lazy(
 				Promise.all([
 					supabaseServer.schema("feedback").rpc("score_summary", { p_script: script.id }).maybeSingle(),
-					supabaseServer.schema("feedback").rpc("list_reports", { p_script: script.id, p_target: "script" })
+					supabaseServer
+						.schema("feedback")
+						.rpc("list_reports", { p_script: script.id, p_targets: ["script"] })
 				]).then(([summary, reports]) => {
 					const open = (reports.data ?? []).filter((r) => r.status === "open" || r.status === "in_progress")
 					return {

@@ -30,6 +30,7 @@ const ADMIN_ONLY = ["/admin"]
 // Pages listed in a fixed order instead of by name; negative values come before every named page.
 const ORDER = new Map([
 	["/scripts/new", -1],
+	["/reports/features", -1],
 	...faqs.map((faq, i): [string, number] => [`/information/faq/${faq.id}`, i])
 ])
 

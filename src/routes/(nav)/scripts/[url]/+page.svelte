@@ -154,7 +154,7 @@
 					<dd>{fmt.date(script.updatedAt)}</dd>
 				</div>
 			</dl>
-			<a class="mt-4 block text-sm" href="/reports/new?script={script.id}">request a feature</a>
+			<a class="mt-4 block text-sm" href="/reports/features/new?script={script.id}">request a feature</a>
 		</aside>
 
 		<div class="nv-float min-h-96 min-w-0 grow">
@@ -441,10 +441,10 @@
 					<p class="nv-dim">No scores yet.</p>
 				{/if}
 				<p>
-					<a href="/reports?script={script.id}&target=script&kind=bug">
+					<a href="/reports/bugs?script={script.id}&target=script">
 						{fmt.number(feedback.bugs)} open bug report{feedback.bugs === 1 ? "" : "s"}</a
 					>,
-					<a href="/reports?script={script.id}&target=script&kind=feature">
+					<a href="/reports/features?script={script.id}&target=script">
 						{fmt.number(feedback.features)} open feature request{feedback.features === 1 ? "" : "s"}</a
 					>
 					{#if feedback.total > feedback.bugs + feedback.features}

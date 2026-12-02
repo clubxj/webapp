@@ -7,6 +7,7 @@
 		attachmentText,
 		KIND_COLORS,
 		KIND_LABELS,
+		KIND_PATHS,
 		REPORT_KINDS,
 		REPORT_STATUSES,
 		REPORT_TARGETS,
@@ -32,7 +33,7 @@
 
 <section class="mx-auto my-8 flex w-full max-w-5xl flex-col gap-6">
 	<header class="flex flex-col gap-1">
-		<a href="/reports" class="nv-dim self-start">← reports</a>
+		<a href={KIND_PATHS[report.kind]} class="nv-dim self-start">← {KIND_LABELS[report.kind]}s</a>
 		<h1 class="text-2xl font-bold">
 			<span style="color: {KIND_COLORS[report.kind]}">{KIND_LABELS[report.kind]}:</span>
 			{#if report.target === "script" && report.script_url}<a href="/scripts/{report.script_url}">{subject}</a

@@ -29,6 +29,11 @@ export const KIND_LABELS: Record<ReportKind, string> = {
 	feature: "feature request"
 }
 
+export const KIND_PATHS: Record<ReportKind, string> = {
+	bug: "/reports/bugs",
+	feature: "/reports/features"
+}
+
 export const KIND_COLORS: Record<ReportKind, string> = {
 	bug: "var(--tn-red)",
 	feature: "var(--tn-purple)"
