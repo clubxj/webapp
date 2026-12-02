@@ -22,13 +22,26 @@ async function post(webhook: string, embed: Record<string, unknown>) {
 
 const page = (script: CachedScript, origin: string) => `${origin}/scripts/${script.url}`
 
-const newScriptEmbed = (script: CachedScript, origin: string) => ({
+async function authorOf(script: CachedScript) {
+	const { data, error } = await supabaseAdmin()
+		.schema("profiles")
+		.from("profiles")
+		.select("avatar")
+		.eq("id", script.protected.author)
+		.maybeSingle()
+	if (error) throw error
+	return data?.avatar
+		? { name: `Author: ${script.author}`, icon_url: data.avatar }
+		: { name: `Author: ${script.author}` }
+}
+
+const newScriptEmbed = async (script: CachedScript, origin: string) => ({
+	author: await authorOf(script),
 	title: clip(script.title, 256),
 	url: page(script, origin),
 	description: clip(script.description, 300),
 	color: NEW_SCRIPT_COLOR,
 	fields: [
-		{ name: "Author", value: script.author, inline: true },
 		{ name: "Type", value: script.metadata.type === "premium" ? "Premium" : "Free", inline: true },
 		{ name: "Stage", value: script.metadata.stage, inline: true }
 	],
@@ -36,12 +49,12 @@ const newScriptEmbed = (script: CachedScript, origin: string) => ({
 	timestamp: new Date().toISOString()
 })
 
-const updateEmbed = (script: CachedScript, origin: string) => ({
+const updateEmbed = async (script: CachedScript, origin: string) => ({
+	author: await authorOf(script),
 	title: clip(`${script.title} · revision ${script.protected.revision}`, 256),
 	url: page(script, origin),
 	description: script.protected.changelog ? clip(script.protected.changelog, 2000) : "No changelog.",
 	color: UPDATE_COLOR,
-	fields: [{ name: "Author", value: script.author, inline: true }],
 	footer: { text: "Script update" },
 	timestamp: new Date().toISOString()
 })
@@ -74,7 +87,7 @@ export async function announceScript(id: string, origin: string, revisionPublish
 
 		if (DISCORD_NEW_SCRIPTS_WEBHOOK_URL && (await claimNewScript(id))) {
 			try {
-				await post(DISCORD_NEW_SCRIPTS_WEBHOOK_URL, newScriptEmbed(script, origin))
+				await post(DISCORD_NEW_SCRIPTS_WEBHOOK_URL, await newScriptEmbed(script, origin))
 			} catch (e) {
 				await unclaimNewScript(id)
 				throw e
@@ -83,7 +96,7 @@ export async function announceScript(id: string, origin: string, revisionPublish
 		}
 
 		if (revisionPublished && DISCORD_SCRIPT_UPDATES_WEBHOOK_URL)
-			await post(DISCORD_SCRIPT_UPDATES_WEBHOOK_URL, updateEmbed(script, origin))
+			await post(DISCORD_SCRIPT_UPDATES_WEBHOOK_URL, await updateEmbed(script, origin))
 	} catch (e) {
 		console.error("Could not post the script to Discord", e)
 	}
