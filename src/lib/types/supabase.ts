@@ -114,10 +114,7 @@ export type Database = {
 				}
 				Returns: boolean
 			}
-			check_report_limit: {
-				Args: { p_user: string }
-				Returns: undefined
-			}
+			check_report_limit: { Args: { p_user: string }; Returns: undefined }
 			clear_old_attachments: {
 				Args: Record<PropertyKey, never>
 				Returns: number
@@ -137,8 +134,8 @@ export type Database = {
 			}
 			list_reports: {
 				Args: {
-					p_kind?: Database["feedback"]["Enums"]["report_kind"]
 					p_id?: string
+					p_kind?: Database["feedback"]["Enums"]["report_kind"]
 					p_script?: string
 					p_status?: Database["feedback"]["Enums"]["report_status"]
 					p_target?: Database["feedback"]["Enums"]["report_target"]
