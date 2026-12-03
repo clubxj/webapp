@@ -30,32 +30,30 @@ async function authorOf(script: CachedScript) {
 		.eq("id", script.protected.author)
 		.maybeSingle()
 	if (error) throw error
-	return data?.avatar
-		? { name: `Author: ${script.author}`, icon_url: data.avatar }
-		: { name: `Author: ${script.author}` }
+	return data?.avatar ? { text: script.author, icon_url: data.avatar } : { text: script.author }
 }
 
+const signed = (text: string) => `${text}\n\n**Author:**`
+
+const kind = (script: CachedScript) => (script.metadata.type === "premium" ? "Premium" : "Free")
+
 const newScriptEmbed = async (script: CachedScript, origin: string) => ({
-	author: await authorOf(script),
 	title: clip(script.title, 256),
 	url: page(script, origin),
-	description: clip(script.description, 300),
+	description: signed(
+		`${clip(script.description, 300)}\n\n**Type:** ${kind(script)} · **Stage:** ${script.metadata.stage}`
+	),
 	color: NEW_SCRIPT_COLOR,
-	fields: [
-		{ name: "Type", value: script.metadata.type === "premium" ? "Premium" : "Free", inline: true },
-		{ name: "Stage", value: script.metadata.stage, inline: true }
-	],
-	footer: { text: "New script" },
+	footer: await authorOf(script),
 	timestamp: new Date().toISOString()
 })
 
 const updateEmbed = async (script: CachedScript, origin: string) => ({
-	author: await authorOf(script),
 	title: clip(`${script.title} · revision ${script.protected.revision}`, 256),
 	url: page(script, origin),
-	description: script.protected.changelog ? clip(script.protected.changelog, 2000) : "No changelog.",
+	description: signed(script.protected.changelog ? clip(script.protected.changelog, 2000) : "No changelog."),
 	color: UPDATE_COLOR,
-	footer: { text: "Script update" },
+	footer: await authorOf(script),
 	timestamp: new Date().toISOString()
 })
 
