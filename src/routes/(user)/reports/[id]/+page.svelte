@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { fmt } from "#lib/format.svelte.js"
 	import Head from "#lib/components/Head.svelte"
+	import JsonTree from "#lib/components/JsonTree.svelte"
 	import UUID from "#lib/components/UUID.svelte"
 	import { enhance } from "$app/forms"
 	import {
-		attachmentText,
 		KIND_COLORS,
 		KIND_LABELS,
 		KIND_PATHS,
@@ -28,6 +28,19 @@
 	)
 	const subject = $derived(reportSubject(report))
 </script>
+
+{#snippet json(title: string, value: unknown)}
+	<div class="nv-float flex flex-col gap-2">
+		<span class="nv-title">{title}</span>
+		{#if value}
+			<div class="max-h-[30rem] overflow-auto rounded-md bg-(--tn-bg-dark) px-3 py-2 font-mono text-sm">
+				<JsonTree {value} />
+			</div>
+		{:else}
+			<p class="nv-dim">None.</p>
+		{/if}
+	</div>
+{/snippet}
 
 <Head title="{KIND_LABELS[report.kind]}: {subject}" description="A bug report or feature request." noindex />
 
@@ -151,30 +164,11 @@
 		</div>
 	{/if}
 
-	<div class="nv-float flex flex-col gap-2">
-		<span class="nv-title">diagnostics</span>
-		{#if report.diagnostics && typeof report.diagnostics === "object" && !Array.isArray(report.diagnostics)}
-			<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-				{#each Object.entries(report.diagnostics) as [key, value] (key)}
-					<dt class="nv-dim">{key}</dt>
-					<dd class="break-all">{typeof value === "string" ? value : JSON.stringify(value)}</dd>
-				{/each}
-			</dl>
-		{:else}
-			<p class="nv-dim">None.</p>
-		{/if}
-	</div>
-
-	<div class="nv-float flex flex-col gap-2">
-		<span class="nv-title">game state</span>
-		{#if report.snapshot}
-			<pre class="max-h-[30rem] overflow-auto rounded-md bg-(--tn-bg-dark) px-3 py-2 text-sm"><code
-					>{attachmentText(report.snapshot)}</code
-				></pre>
-		{:else}
-			<p class="nv-dim">None.</p>
-		{/if}
-	</div>
+	{@render json("diagnostics", report.diagnostics)}
+	{#if report.session_id}
+		{@render json("settings", report.settings)}
+	{/if}
+	{@render json("game state", report.snapshot)}
 
 	<div class="nv-float flex flex-col gap-2">
 		<span class="nv-title">log</span>

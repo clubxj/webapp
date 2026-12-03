@@ -12,7 +12,7 @@ export const load = async ({ params, locals: { user, supabaseServer, getProfile 
 	const feedback = supabaseServer.schema("feedback")
 	const [listed, attachments, profile] = await Promise.all([
 		feedback.rpc("list_reports", { p_id: params.id }).maybeSingle(),
-		feedback.from("reports").select("log, snapshot, diagnostics").eq("id", params.id).maybeSingle(),
+		feedback.from("reports").select("log, snapshot, diagnostics, settings").eq("id", params.id).maybeSingle(),
 		getProfile()
 	])
 	if (listed.error) error(500, errorRef("Could not load the report", listed.error))

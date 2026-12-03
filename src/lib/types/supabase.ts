@@ -15,6 +15,7 @@ export type Database = {
 					revision: number | null
 					script_id: string | null
 					session_id: string | null
+					settings: Json | null
 					snapshot: Json | null
 					status: Database["feedback"]["Enums"]["report_status"]
 					target: Database["feedback"]["Enums"]["report_target"]
@@ -35,6 +36,7 @@ export type Database = {
 					revision?: number | null
 					script_id?: string | null
 					session_id?: string | null
+					settings?: Json | null
 					snapshot?: Json | null
 					status?: Database["feedback"]["Enums"]["report_status"]
 					target: Database["feedback"]["Enums"]["report_target"]
@@ -52,6 +54,7 @@ export type Database = {
 					revision?: number | null
 					script_id?: string | null
 					session_id?: string | null
+					settings?: Json | null
 					snapshot?: Json | null
 					status?: Database["feedback"]["Enums"]["report_status"]
 					target?: Database["feedback"]["Enums"]["report_target"]
@@ -148,6 +151,7 @@ export type Database = {
 					description: string
 					has_diagnostics: boolean
 					has_log: boolean
+					has_settings: boolean
 					has_snapshot: boolean
 					id: string
 					kind: Database["feedback"]["Enums"]["report_kind"]
@@ -204,6 +208,7 @@ export type Database = {
 					p_kind: Database["feedback"]["Enums"]["report_kind"]
 					p_log: string
 					p_session: string
+					p_settings: Json
 					p_snapshot: Json
 					p_target: Database["feedback"]["Enums"]["report_target"]
 					p_user: string

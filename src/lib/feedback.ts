@@ -60,5 +60,3 @@ export const reportSubject = (report: { target: ReportTarget; script_title: stri
 	report.target === "script" ? (report.script_title ?? "a script") : TARGET_LABELS[report.target]
 
 /** A report's attachment as text for a `<pre>`: pretty JSON, or the raw text. */
-export const attachmentText = (value: unknown) =>
-	typeof value === "string" ? value : JSON.stringify(value, null, 2)
