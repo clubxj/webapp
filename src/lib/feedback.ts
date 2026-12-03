@@ -59,4 +59,42 @@ export const isReportTarget = isOneOf(REPORT_TARGETS)
 export const reportSubject = (report: { target: ReportTarget; script_title: string | null }) =>
 	report.target === "script" ? (report.script_title ?? "a script") : TARGET_LABELS[report.target]
 
-/** A report's attachment as text for a `<pre>`: pretty JSON, or the raw text. */
+const fence = (text: string) => {
+	const ticks = "`".repeat(Math.max(2, ...Array.from(text.matchAll(/`+/g), (run) => run[0].length)) + 1)
+	return `${ticks}\n${text}\n${ticks}`
+}
+
+export function agentPrompt(
+	report: {
+		target: ReportTarget
+		script_title: string | null
+		description: string | null
+		diagnostics: unknown
+		settings: unknown
+		snapshot: unknown
+	},
+	logLines: string[]
+) {
+	const about = report.script_title
+		? `on the ${report.script_title} script`
+		: `in the ${TARGET_LABELS[report.target]}`
+	const parts = [
+		`A user reported a bug ${about} with the following description:\n${fence(report.description || "No description.")}`
+	]
+	const attachments: [string, unknown][] = [
+		["These are the diagnostics", report.diagnostics],
+		["These are the settings", report.settings],
+		["This is the game state", report.snapshot]
+	]
+	for (const [intro, value] of attachments) {
+		if (value != null) parts.push(`${intro}:\n${fence(JSON.stringify(value))}`)
+	}
+	if (logLines.length)
+		parts.push(
+			`And finally, these are the last ${logLines.length} lines logged:\n${fence(logLines.join("\n"))}`
+		)
+	parts.push(
+		"Without changing anything, explain to me what you think happened and tell me how it could be fixed."
+	)
+	return parts.join("\n\n")
+}

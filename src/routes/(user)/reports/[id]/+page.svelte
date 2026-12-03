@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { fmt } from "#lib/format.svelte.js"
+	import CopyButton from "#lib/components/CopyButton.svelte"
 	import Head from "#lib/components/Head.svelte"
 	import JsonTree from "#lib/components/JsonTree.svelte"
 	import UUID from "#lib/components/UUID.svelte"
 	import { enhance } from "$app/forms"
 	import {
+		agentPrompt,
 		KIND_COLORS,
 		KIND_LABELS,
 		KIND_PATHS,
@@ -35,11 +37,23 @@
 			.map((entry) => (stamps ? entry.stamp : "") + entry.text)
 			.join("\n")
 	)
+	let promptLines = $state(20)
+	const prompt = $derived.by(() => {
+		const entries = data.log?.entries ?? []
+		const count = Math.max(0, Math.floor(promptLines || 0))
+		return agentPrompt(
+			report,
+			entries.slice(Math.max(0, entries.length - count)).map((entry) => entry.stamp + entry.text)
+		)
+	})
 </script>
 
 {#snippet json(title: string, value: unknown)}
 	<div class="nv-float flex flex-col gap-2">
-		<span class="nv-title">{title}</span>
+		<div class="flex items-center justify-between gap-4">
+			<span class="nv-title">{title}</span>
+			{#if value}<CopyButton text={JSON.stringify(value, null, 2)} />{/if}
+		</div>
 		{#if value}
 			<div class="max-h-[30rem] overflow-auto rounded-md bg-(--tn-bg-dark) px-3 py-2 font-mono text-sm">
 				<JsonTree {value} />
@@ -194,6 +208,7 @@
 					<input type="checkbox" bind:checked={stamps} />
 					<span>timestamps</span>
 				</label>
+				<span class="ml-auto"><CopyButton text={shownLog ?? ""} /></span>
 			{/if}
 		</div>
 		{#if data.log}
@@ -204,4 +219,31 @@
 			<p class="nv-dim">None.</p>
 		{/if}
 	</div>
+
+	{#if report.kind === "bug"}
+		<div class="nv-float flex flex-col gap-2">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<span class="nv-title">agent prompt</span>
+				{#if data.log}
+					<label class="flex items-center gap-2">
+						<span>last</span>
+						<input
+							class="input w-24"
+							type="number"
+							min="0"
+							max={data.log.entries.length}
+							bind:value={promptLines}
+						/>
+						<span>log lines</span>
+					</label>
+				{/if}
+				<span class="ml-auto"><CopyButton text={prompt} /></span>
+			</div>
+			<textarea
+				class="h-[20rem] resize-y rounded-md bg-(--tn-bg-dark) px-3 py-2 font-mono text-sm"
+				readonly
+				aria-label="agent prompt"
+				value={prompt}></textarea>
+		</div>
+	{/if}
 </section>
