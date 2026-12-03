@@ -1,5 +1,6 @@
 import { error, fail, redirect } from "@sveltejs/kit"
 import { isReportKind, isReportStatus, isReportTarget, KIND_PATHS } from "#lib/feedback"
+import { parseLog } from "#lib/log"
 import { roleAtLeast } from "#lib/scripts"
 import { errorRef } from "#lib/server/supabase.server"
 import type { Database } from "#lib/types/supabase"
@@ -30,8 +31,10 @@ export const load = async ({ params, locals: { user, supabaseServer, getProfile 
 	const moderator = roleAtLeast(profile?.role, "moderator")
 	const canAssign = moderator || (scriptReport && author.data === true)
 
+	const { log, ...rest } = attachments.data
 	return {
-		report: { ...report, ...attachments.data },
+		report: { ...report, ...rest },
+		log: log ? parseLog(log) : null,
 		canAssign,
 		canManage: canAssign || report.assigned_to === user.id,
 		canMove: roleAtLeast(profile?.role, "tester"),
